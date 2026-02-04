@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>iSMS + Academic — Profile</title>
+  <style>
+    :root{
+      --sidebar-width: 260px;
+      --brand-green: #024F17;    /* primary */
+      --brand-dark:  #013814;
+      --muted: #6b7280;
+      --panel-bg: rgba(255,255,255,0.96); /* nearly opaque like screenshot */
+      --panel-radius: 12px;
+      --panel-padding: 18px;
+      --shadow-lg: 0 18px 40px rgba(2,79,23,0.06);
+      --card-padding: 20px;
+      --accent-blue: #0b3b6b;
+      --muted-panel: #f3f6f9;
+    }
+
+    /* Reset/base */
+    * { box-sizing: border-box; }
+    html,body { height:100%; margin:0; font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, serif; color:#1f2937; -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; }
+    a { color:inherit; text-decoration:none; }
+
+    /* Background file name: bgist.jpg (or bgist.png) */
+    body {
+      background: url('bgist.jpg') center/cover no-repeat fixed;
+      background-size: cover;
+    }
+
+    .app { display:flex; min-height:100vh; }
+
+    /* Sidebar */
+    aside.sidebar {
+      width: var(--sidebar-width);
+      position: fixed;
+      top: 0; left: 0; bottom: 0;
+      padding: 26px 20px;
+      display:flex;
+      flex-direction:column;
+      gap:18px;
+      color: #fff;
+      z-index: 60;
+      background: linear-gradient(180deg, rgba(2,79,23,0.90), rgba(1,56,20,0.65));
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      border-right: 1px solid rgba(255,255,255,0.06);
+    }
+
+    .brand { text-align:left; }
+    .brand h1 { margin:0; font-size:18px; font-weight:800; color:#fff; }
+    .brand p { margin:4px 0 0; font-size:12px; color:rgba(255,255,255,0.9); }
+
+    .logo-circle {
+      width:128px; height:128px; border-radius:50%;
+      background:#fff; display:flex; align-items:center; justify-content:center; overflow:hidden;
+      box-shadow:0 10px 26px rgba(0,0,0,0.18);
+    }
+    .logo-circle img { max-width:88%; max-height:88%; display:block; }
+
+    .logo-actions { display:flex; gap:8px; justify-content:flex-start; }
+    .logo-actions button { background:#fff; color:var(--brand-green); border:0; padding:8px 10px; border-radius:6px; font-weight:700; cursor:pointer; }
+    .logo-actions button.secondary { background:transparent; color:rgba(255,255,255,0.95); border:1px solid rgba(255,255,255,0.06); padding:6px 8px; }
+
+    nav.menu { margin-top:18px; display:flex; flex-direction:column; gap:12px; }
+    nav.menu a.item {
+      padding:12px 14px; border-radius:10px; color:rgba(255,255,255,0.95); font-size:15px; font-weight:600;
+    }
+    nav.menu a.item:hover { background: rgba(255,255,255,0.03); transform:translateY(-2px); }
+    nav.menu a.item.active { background: #e02121; box-shadow: 0 10px 28px rgba(2,79,23,0.12); }
+
+    /* Topbar */
+    header.topbar {
+      position: fixed;
+      left: var(--sidebar-width);
+      right: 0;
+      top: 0;
+      height: 56px;
+      background: var(--brand-green);
+      color: #fff;
+      display:flex;
+      align-items:center;
+      justify-content:flex-end;
+      padding: 0 22px;
+      z-index: 70;
+      box-shadow: 0 1px 0 rgba(0,0,0,0.06);
+    }
+    .topbar .breadcrumb { position:absolute; left: calc(var(--sidebar-width) + 18px); color: rgba(255,255,255,0.9); padding:0 12px; height:56px; display:flex; align-items:center; border-right:1px solid rgba(255,255,255,0.05); }
+    .topbar .user { font-weight:900; letter-spacing:0.6px; text-transform:uppercase; display:flex; align-items:center; gap:10px; }
+    .topbar .lock { background:#fff; color:var(--brand-green); padding:6px 9px; border-radius:8px; }
+
+    /* Main content */
+    main.content {
+      margin-left: var(--sidebar-width);
+      margin-top: 56px;
+      padding: 28px 44px;
+      width: calc(100% - var(--sidebar-width));
+      min-height: calc(100vh - 56px);
+      overflow:auto;
+    }
+
+    .page-title { text-align:center; font-size:30px; font-weight:900; margin:6px 0 18px; color:#1b2b2b; }
+
+    /* Hero / Info bar */
+    .info-hero {
+      background: var(--panel-bg);
+      border-radius: var(--panel-radius);
+      padding: var(--panel-padding);
+      box-shadow: var(--shadow-lg);
+      margin-bottom: 18px;
+      border: 1px solid rgba(0,0,0,0.03);
+      display:flex; align-items:center; gap:16px;
+    }
+    .info-hero .id { font-size:13px; color:var(--muted); }
+    .info-hero .name { font-size:20px; font-weight:900; color:var(--brand-green); }
+
+    /* Steps (the four choice cards) */
+    .steps {
+      display:grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap:18px;
+      margin: 18px 0;
+      align-items:stretch;
+    }
+    .step {
+      background: var(--muted-panel);
+      border-radius: 10px;
+      padding: 26px 18px;
+      text-align:center;
+      border: 1px solid rgba(11,59,107,0.06);
+      box-shadow: 0 6px 18px rgba(11,59,107,0.03);
+      color: #7b93b2;
+      display:flex;
+      flex-direction:column;
+      justify-content:center;
+      gap:12px;
+      min-height:120px;
+    }
+    .step .meta { font-weight:800; font-size:12px; color:#8e9fb4; letter-spacing:0.8px; }
+    .step .icon {
+      display:inline-flex;
+      width:40px; height:40px; border-radius:8px;
+      align-items:center; justify-content:center;
+      color: var(--accent-blue);
+      background: transparent;
+      margin:0 auto;
+      font-size:18px;
+    }
+    .step .title { font-weight:900; color:var(--accent-blue); font-size:16px; }
+
+    /* Active (selected) step style like screenshot */
+    .step.active {
+      background: #fff;
+      border: 1px solid rgba(11,59,107,0.18);
+      box-shadow: 0 8px 28px rgba(11,59,107,0.08);
+      color: #123a64;
+    }
+
+    /* Profile card (keeps content & format exactly as original) */
+    .card {
+      background: var(--panel-bg);
+      border-radius: 12px;
+      padding: var(--card-padding);
+      box-shadow: 0 12px 30px rgba(2,79,23,0.06);
+      margin-top:8px;
+      border: 1px solid rgba(0,0,0,0.03);
+    }
+    .card h3 { margin:0 0 14px; color:var(--brand-green); font-size:18px; letter-spacing:0.6px; font-weight:900; }
+
+    .form-grid {
+      display:grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap:14px;
+      align-items:start;
+    }
+    .form-row { display:flex; flex-direction:column; gap:6px; }
+    label { font-weight:800; color:#374151; font-size:13px; }
+    input[type=text], select { padding:12px 14px; border-radius:8px; border:1px solid #e6eef6; background:#fff; font-size:14px; box-shadow: inset 0 1px 0 rgba(16,24,40,0.02); }
+
+    .full { grid-column: 1 / -1; }
+
+    /* Responsive */
+    @media (max-width:1200px) {
+      .steps { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width:700px) {
+      .steps { grid-template-columns: 1fr; }
+      main.content { padding: 18px; }
+      .page-title { font-size:24px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" role="navigation" aria-label="Main sidebar">
+      <div class="brand">
+        <h1>GIST + Academic</h1>
+        <p>GIST School Management System</p>
+      </div>
+
+      <div class="logo-circle" title="GIST logo (file: gist)">
+        <!-- logo filename: gist (tries PNG then JPG). -->
+        <img id="logoImg" src="gist.png" alt="GIST logo" onerror="this.onerror=null;this.src='gist.jpg'">
+      </div>
+
+      <div style="color:rgba(255,255,255,0.95);font-weight:700;margin-top:6px;">GIST Logo<br><small style="font-weight:400;"></small></div>
+
+      <div class="logo-actions">
+        <button id="changeLogo">Change logo</button>
+        <button id="removeLogo" class="secondary">Remove</button>
+        <input id="logoFile" type="file" accept="image/*" style="display:none" aria-hidden="true">
+      </div>
+
+      <nav class="menu" aria-label="Main menu">
+        <a class="item" href="section_offering.html">Section Offering</a>
+        <a class="item" href="AProfile.html">Profile</a>
+        <a class="item" href="grades_recode.html">Grades</a>
+        <a class="item" href="calendar.html">Calendar</a>
+      </nav>
+    </aside>
+
+    <header class="topbar" role="banner">
+      <div class="breadcrumb" aria-hidden="true">You are here</div>
+      <div class="user" aria-label="User">AUSTRIA, MARTIN JOE MARABE <span class="lock" title="Account secure">🔒</span></div>
+    </header>
+
+    <main class="content" role="main" aria-live="polite">
+      <div class="page-title">Profile</div>
+
+      <div class="info-hero" role="region" aria-label="User summary">
+        <div>
+          <div class="id">HO202200136</div>
+          <div class="name">AUSTRIA, MARTIN JOE MARABE</div>
+        </div>
+      </div>
+
+      <!-- Steps chooser (recreated to match the screenshot) -->
+      <div class="steps" role="tablist" aria-label="Profile steps">
+        <div class="step active" role="tab" aria-selected="true" tabindex="0" data-target="personal">
+          <div class="meta">STEP 1</div>
+          <div class="icon" aria-hidden="true">👤</div>
+          <div class="title">Personal Information</div>
+        </div>
+
+        <div class="step" role="tab" aria-selected="false" tabindex="-1" data-target="educational">
+          <div class="meta">STEP 2</div>
+          <div class="icon" aria-hidden="true">✏️</div>
+          <div class="title">Educational Information</div>
+        </div>
+
+        <div class="step" role="tab" aria-selected="false" tabindex="-1" data-target="family">
+          <div class="meta">STEP 3</div>
+          <div class="icon" aria-hidden="true">👪</div>
+          <div class="title">Family Background</div>
+        </div>
+
+        <div class="step" role="tab" aria-selected="false" tabindex="-1" data-target="contact">
+          <div class="meta">STEP 4</div>
+          <div class="icon" aria-hidden="true">📇</div>
+          <div class="title">Contact Information</div>
+        </div>
+      </div>
+
+      <!-- PERSONAL INFORMATION (unchanged content/format) -->
+      <div class="card" role="region" aria-label="Personal information" id="personal">
+        <h3>PERSONAL INFORMATION</h3>
+
+        <div class="form-grid" role="form" aria-label="Personal form">
+          <div class="form-row full">
+            <label>Program Information</label>
+            <div style="padding:10px;border-radius:6px;background:#fbfdff;border:1px solid #eef3fb">
+              <strong>Classification:</strong>
+              <select style="margin-top:8px;">
+                <option>SENIOR HIGH SCHOOL</option>
+                <option>COLLEGE</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <label>First Name</label>
+            <input type="text" value="MARTIN JOE">
+          </div>
+
+          <div class="form-row">
+            <label>Last Name</label>
+            <input type="text" value="AUSTRIA">
+          </div>
+
+          <div class="form-row">
+            <label>Middle Name</label>
+            <input type="text" value="MARABE">
+          </div>
+
+          <div class="form-row">
+            <label>Birthdate</label>
+            <input type="text" value="2006-08-14">
+          </div>
+
+          <div class="form-row full">
+            <label>Address</label>
+            <input type="text" value="Cauayan, Isabela">
+          </div>
+        </div>
+      </div>
+
+      <!-- other step-content containers (kept but hidden; you can fill content later) -->
+      <div class="card" role="region" aria-label="Educational information" id="educational" style="display:none; margin-top:12px;">
+        <h3>EDUCATIONAL INFORMATION</h3>
+        <p style="color:var(--muted)">Educational information content goes here. (Hidden by default — click STEP 2 to show.)</p>
+      </div>
+
+      <div class="card" role="region" aria-label="Family background" id="family" style="display:none; margin-top:12px;">
+        <h3>FAMILY BACKGROUND</h3>
+        <p style="color:var(--muted)">Family background content goes here. (Hidden by default — click STEP 3 to show.)</p>
+      </div>
+
+      <div class="card" role="region" aria-label="Contact information" id="contact" style="display:none; margin-top:12px;">
+        <h3>CONTACT INFORMATION</h3>
+        <p style="color:var(--muted)">Contact information content goes here. (Hidden by default — click STEP 4 to show.)</p>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- help desk removed -->
+
+  <script>
+    // Logo change / preview using localStorage (client-only).
+    (function () {
+      const logoImg = document.getElementById('logoImg');
+      const fileInput = document.getElementById('logoFile');
+      const changeBtn = document.getElementById('changeLogo');
+      const removeBtn = document.getElementById('removeLogo');
+      const STORAGE_KEY = 'gist_logo';
+
+      function loadStoredLogo() {
+        try {
+          const data = localStorage.getItem(STORAGE_KEY);
+          if (data) {
+            logoImg.src = data;
+            return true;
+          }
+        } catch(e){}
+        // fallback to files named gist.png / gist.jpg
+        logoImg.src = 'gist.png';
+        logoImg.onerror = function(){ this.onerror=null; this.src='gist.jpg'; };
+        return false;
+      }
+
+      function setLogoFromFile(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          try {
+            const dataUrl = e.target.result;
+            logoImg.src = dataUrl;
+            localStorage.setItem(STORAGE_KEY, dataUrl);
+          } catch (err) { console.error(err); }
+        };
+        reader.readAsDataURL(file);
+      }
+
+      changeBtn.addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', (ev) => {
+        const f = ev.target.files && ev.target.files[0];
+        if (f) setLogoFromFile(f);
+        fileInput.value = '';
+      });
+
+      removeBtn.addEventListener('click', () => {
+        try { localStorage.removeItem(STORAGE_KEY); } catch(e){}
+        logoImg.src = 'gist.png';
+        logoImg.onerror = function(){ this.onerror=null; this.src='gist.jpg'; };
+      });
+
+      loadStoredLogo();
+    })();
+
+    // Steps interaction: show/hide corresponding cards and toggle active state
+    (function () {
+      const steps = document.querySelectorAll('.steps .step');
+      const sections = {
+        personal: document.getElementById('personal'),
+        educational: document.getElementById('educational'),
+        family: document.getElementById('family'),
+        contact: document.getElementById('contact')
+      };
+
+      function showSection(name) {
+        Object.keys(sections).forEach(k => {
+          const el = sections[k];
+          if (!el) return;
+          el.style.display = (k === name) ? '' : 'none';
+        });
+      }
+
+      steps.forEach(s => {
+        s.addEventListener('click', () => {
+          steps.forEach(i => i.classList.remove('active'));
+          s.classList.add('active');
+          // aria
+          steps.forEach(i => i.setAttribute('aria-selected', 'false'));
+          s.setAttribute('aria-selected', 'true');
+
+          const target = s.getAttribute('data-target');
+          if (target && sections[target]) {
+            showSection(target);
+          }
+          // move focus for keyboard users
+          s.focus();
+        });
+
+        s.addEventListener('keydown', (ev) => {
+          if (ev.key === 'Enter' || ev.key === ' ') {
+            ev.preventDefault();
+            s.click();
+          }
+        });
+      });
+
+      // ensure initial visible section matches active step
+      const active = document.querySelector('.steps .step.active');
+      if (active) {
+        const t = active.getAttribute('data-target') || 'personal';
+        showSection(t);
+      }
+    })();
+
+    // Keep nav highlighting and accessibility behaviors (unchanged)
+    document.querySelectorAll('nav.menu a.item').forEach(a=>{
+      a.addEventListener('click', function(ev){
+        // preserve current behavior but allow navigation by removing preventDefault if desired
+        ev.preventDefault();
+        document.querySelectorAll('nav.menu a.item').forEach(i=>i.classList.remove('active'));
+        this.classList.add('active');
+      });
+    });
+  </script>
+</body>
+</html>

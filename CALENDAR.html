@@ -1,0 +1,376 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>iSMS + Academic — Calendar (sidebar hover highlight)</title>
+  <style>
+    :root{
+      --sidebar-width: 260px;
+      --brand-green: #024F17;
+      --sidebar-dark: #013814;
+      --accent-red: #024F17;
+      --muted: #6b7280;
+      --panel-alpha: 0.94;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:Georgia,serif;color:#1f2937}
+
+    /* background image (keeps your page look) */
+    body{
+      background-image: url("GIST.png");
+      background-size: cover;
+      background-position:center;
+      background-attachment: fixed;
+      background-color: #efefef;
+    }
+    /* dim overlay to keep panels readable */
+    body::after{
+      content:""; position:fixed; inset:0; background: rgba(255,255,255,0.14); pointer-events:none; z-index:0;
+    }
+
+    /* Topbar (fixed) */
+    .topbar{
+      position:fixed; left:0; right:0; top:0; height:56px;
+      background:var(--brand-green); color:#fff;
+      display:flex; align-items:center; justify-content:flex-end;
+      padding:0 18px; z-index:100; box-shadow:0 1px 0 rgba(0,0,0,0.12);
+    }
+    .topbar .user-info{ display:flex; gap:10px; align-items:center; font-weight:600; text-transform:uppercase; }
+    .topbar .lock{ width:36px; height:36px; border-radius:6px; background:rgba(255,255,255,0.95); display:inline-flex;align-items:center;justify-content:center;color:var(--brand-green); font-weight:700; }
+
+    .app{ display:flex; min-height:100vh; position:relative; z-index:10; }
+
+    /* Sidebar: directly under topbar, fills to bottom */
+    aside.sidebar{
+      width:var(--sidebar-width);
+      position:fixed; left:0; top:56px; bottom:0;
+      background: rgba(0,0,0,0.45);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      border-right:1px solid rgba(255,255,255,0.06);
+      color:#fff;
+      padding:18px;
+      display:flex; flex-direction:column; gap:12px;
+      z-index:90;
+      overflow:auto;
+    }
+    .brand { text-align:center; }
+    .logo-wrap { margin:12px auto; width:170px; height:170px; background: rgba(255,255,255,0.92); border-radius:50%; padding:10px; display:flex; align-items:center; justify-content:center; overflow:hidden; box-shadow:0 3px 8px rgba(0,0,0,0.12); }
+    .logo-wrap img { max-width:100%; max-height:100%; display:block; border-radius:50%; }
+    .logo-placeholder { color:var(--brand-green); font-weight:700; font-size:14px; text-align:center; padding:8px; }
+
+    .logo-actions { display:flex; gap:8px; justify-content:center; margin-top:6px; }
+    .btn { background:#fff; color:var(--brand-green); border:0; padding:8px 12px; border-radius:6px; cursor:pointer; font-weight:600; font-size:13px; }
+    .btn.secondary { background:transparent; color:rgba(255,255,255,0.95); border:1px solid rgba(255,255,255,0.06); }
+
+    nav.menu { margin-top:6px; border-top:1px solid rgba(255,255,255,0.06); padding-top:12px; flex:1; }
+    nav .item { display:flex; align-items:center; justify-content:space-between; padding:12px 10px; color:rgba(255,255,255,0.95); text-decoration:none; border-radius:6px; margin:6px 4px; }
+    nav .item:hover { background: rgba(255,255,255,0.06); cursor:pointer; }
+    /* Remove persistent "active" styling for Calendar page; only apply highlight on hover.
+       Keep a separate class for programmatic selection (e.g. when clicking a date) called .sidebar-selected */
+    nav .item.active { /* leave this for pages that truly should be active; don't set it on "Grades" when on Calendar */ }
+    nav .item.sidebar-selected {
+      background: #0b5f2f;
+      box-shadow: 0 6px 18px rgba(7,35,120,0.08);
+    }
+    .badge {
+      background: rgba(255,255,255,0.1);
+      color: #fff;
+      padding:4px 8px;
+      border-radius:12px;
+      font-size:12px;
+      border:1px solid rgba(255,255,255,0.06);
+      min-width:62px;
+      text-align:center;
+    }
+    .item.sidebar-selected .badge {
+      background: #fff;
+      color: var(--brand-green);
+      border-color: rgba(0,0,0,0.04);
+      font-weight:700;
+    }
+
+    /* Main content area shifted to the right of fixed sidebar and below topbar */
+    main.main {
+      margin-left: var(--sidebar-width);
+      margin-top: 56px;
+      padding: 24px;
+      min-height: calc(100vh - 56px);
+      width: calc(100% - var(--sidebar-width));
+      overflow:auto;
+      position:relative;
+    }
+
+    /* Calendar wrapper/card only */
+    .calendar-wrapper { max-width:1100px; margin:0 auto; }
+    .month-title { text-align:center; font-weight:700; color:#0b3b78; margin-bottom:6px; }
+
+    .calendar-card {
+      background: rgba(255,255,255,0.98);
+      border-radius:8px;
+      padding:12px;
+      box-shadow:0 10px 30px rgba(7,35,120,0.06);
+      border:1px solid #e6edf4;
+    }
+
+    .cal-nav { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; font-weight:700; color:#0b3b78; }
+    .nav-arrow { cursor:pointer; padding:6px 8px; border-radius:6px; border:1px solid transparent; background:transparent; }
+    .nav-arrow:hover { background:#f3f6fb; border-color:#e6eef6; }
+
+    .cal-table { width:100%; border-collapse:collapse; table-layout:fixed; }
+    .cal-table thead th { background:var(--brand-green); color:#fff; padding:8px; font-weight:700; text-align:center; font-size:14px; }
+    .cal-table td { height:56px; text-align:center; padding:6px; vertical-align:middle; font-size:14px; color:#213; }
+    .cal-table td.inactive { color:#bfc6cf; opacity:0.95; }
+    .cal-table td.today { background:var(--brand-green); color:#fff; border-radius:6px; }
+    .cal-table td.selected { background:#0f4a8a; color:#fff; border-radius:6px; box-shadow:0 6px 18px rgba(7,35,120,0.12); }
+
+    .events-card { background: rgba(255,255,255,0.98); border-radius:8px; padding:12px; border:1px solid #e6eef4; box-shadow:0 8px 18px rgba(7,35,120,0.06); }
+    .events-list { list-style:none; margin:0; padding:0; min-height:60px; }
+    .events-list li{ padding:10px; border-bottom:1px solid #eef3f7; display:flex; gap:10px; align-items:flex-start; }
+    .events-list .dot{ width:10px; height:10px; border-radius:50%; background:var(--brand-green); margin-top:6px; }
+    .no-announcement{ color:var(--muted); padding:12px 6px; }
+
+    @media (max-width:980px){
+      aside.sidebar{ position:fixed; left:0; top:56px; bottom:0; }
+      main.main{ margin-left:0; width:100%; padding:100px 12px 40px 12px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Topbar -->
+  <div class="topbar" role="banner">
+    <div class="user-info" role="navigation" aria-label="User">
+      <div class="user-name">AUSTRIA, MARTIN JOE MARABE</div>
+      <div class="lock" title="Account locked / secure">🔒</div>
+    </div>
+  </div>
+
+  <div class="app">
+    <!-- Sidebar (content left intact) -->
+    <aside class="sidebar" role="navigation" aria-label="Main sidebar">
+      <div class="brand">
+        <h1>GIST + Academic</h1>
+        <p>GIST School Management System</p>
+      </div>
+
+      <div id="logoWrap" class="logo-wrap" title="Click to change logo (or drop image)">
+        <img id="logoImg" alt="logo" style="display:none">
+        <div id="logoPlaceholder" class="logo-placeholder">GIST Logo<br />(click to add)</div>
+      </div>
+
+      <div class="logo-actions">
+        <button id="changeLogo" class="btn">Change logo</button>
+        <button id="removeLogo" class="btn secondary">Remove</button>
+        <input id="logoFile" type="file" accept="image/*" style="display:none" aria-hidden="true">
+      </div>	
+
+      <nav class="menu" aria-label="Main menu">
+        <!-- "Grades" no longer has persistent 'active' class when you're on Calendar.
+             It will only highlight on hover or when programmatically given .sidebar-selected -->
+        <a id="gradesItem" class="item" href="student.html">Grades</a>
+
+        <!-- Calendar item has id and a badge that will be updated when user clicks a date -->
+        <a id="sidebarCalendar" class="item" href="calendar_sidebar_under_topbar.html">
+          <span>Calendar</span>
+          <span id="calendarBadge" class="badge" aria-hidden="true">—</span>
+        </a>
+      </nav>
+    </aside>
+
+    <!-- Main (calendar area) -->
+    <main class="main" role="main">
+      <div class="calendar-wrapper">
+        <div class="calendar-card">
+          <div class="breadcrumb">
+            <span>You are here</span> <span style="opacity:.6">/</span> <strong>Calendar</strong>
+          </div>
+
+          <div class="month-title" id="monthTitle">January 2026</div>
+
+          <div class="cal-nav">
+            <button class="nav-arrow" id="prevMonth">«</button>
+            <div></div>
+            <button class="nav-arrow" id="nextMonth">»</button>
+          </div>
+
+          <table class="cal-table" id="calTable">
+            <thead>
+              <tr><th>Su</th><th>Mo</th><th>Tu</th><th>We</th><th>Th</th><th>Fr</th><th>Sa</th></tr>
+            </thead>
+            <tbody id="calBody"></tbody>
+          </table>
+        </div>
+
+        <div style="height:18px"></div>
+
+        <div class="events-card" style="margin-top:18px;">
+          <h4 style="margin:0 0 8px 0">Events</h4>
+          <div class="kicker">Upcoming / Selected date</div>
+          <ul class="events-list" id="eventsList">
+            <li class="no-announcement">No announcement.</li>
+          </ul>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    /* Logo upload (unchanged) */
+    (function(){
+      const logoImg = document.getElementById('logoImg');
+      const logoPlaceholder = document.getElementById('logoPlaceholder');
+      const logoFile = document.getElementById('logoFile');
+      const changeBtn = document.getElementById('changeLogo');
+      const removeBtn = document.getElementById('removeLogo');
+
+      function loadLogo(){ const d = localStorage.getItem('portal_logo'); if(d){ logoImg.src=d; logoImg.style.display='block'; logoPlaceholder.style.display='none'; } else { logoImg.style.display='none'; logoPlaceholder.style.display='block'; } }
+      function setLogo(f){ const r=new FileReader(); r.onload = e=>{ localStorage.setItem('portal_logo', e.target.result); loadLogo(); }; r.readAsDataURL(f); }
+
+      changeBtn.addEventListener('click', ()=> logoFile.click());
+      logoFile.addEventListener('change', e=> { if(e.target.files && e.target.files[0]) setLogo(e.target.files[0]); logoFile.value=''; });
+      removeBtn.addEventListener('click', ()=> { localStorage.removeItem('portal_logo'); loadLogo(); });
+
+      loadLogo();
+    })();
+
+    /* Calendar with:
+       - initial view set to Jan 2026
+       - clicking a date highlights it, displays events, and updates the sidebar Calendar badge + highlight
+       - Grades sidebar item will not be persistently active; highlight only on hover OR when hovered/clicked
+    */
+    (function(){
+      const calBody = document.getElementById('calBody');
+      const monthTitle = document.getElementById('monthTitle');
+      const prev = document.getElementById('prevMonth');
+      const next = document.getElementById('nextMonth');
+      const eventsList = document.getElementById('eventsList');
+      const sidebarCalendarItem = document.getElementById('sidebarCalendar');
+      const calendarBadge = document.getElementById('calendarBadge');
+      const gradesItem = document.getElementById('gradesItem');
+
+      // events store (YYYY-MM-DD): empty by default
+      const EVENTS = {};
+
+      // Set initial view to January 2026 as requested
+      let viewYear = 2026;
+      let viewMonth = 0; // January
+      // default selected: 1 Jan 2026 (you can change to today's date or other)
+      let selected = { year: 2026, month: 0, day: 1 };
+
+      function pad(n){ return n < 10 ? '0' + n : n; }
+      function makeKey(y,m,d){ return `${y}-${pad(m+1)}-${pad(d)}`; }
+
+      function updateSidebarBadge(y,m,d){
+        const formatted = `${pad(d)}/${pad(m+1)}/${y}`;
+        calendarBadge.textContent = formatted;
+        sidebarCalendarItem.classList.add('sidebar-selected');
+      }
+
+      function clearSidebarBadge(){
+        calendarBadge.textContent = '—';
+        sidebarCalendarItem.classList.remove('sidebar-selected');
+      }
+
+      function renderEvents(y,m,d){
+        const k = makeKey(y,m,d);
+        eventsList.innerHTML = '';
+        const evs = EVENTS[k];
+        if(!evs || evs.length === 0){
+          const li = document.createElement('li');
+          li.className = 'no-announcement';
+          li.textContent = 'No announcement.';
+          eventsList.appendChild(li);
+          return;
+        }
+        evs.forEach(ev => {
+          const li = document.createElement('li');
+          const dot = document.createElement('span'); dot.className='dot';
+          const wrap = document.createElement('div');
+          const t = document.createElement('div'); t.textContent = ev.title; t.style.fontWeight = '700';
+          const m = document.createElement('div'); m.textContent = ev.time || ''; m.style.color='var(--muted)'; m.style.fontSize='13px';
+          wrap.appendChild(t); wrap.appendChild(m);
+          li.appendChild(dot); li.appendChild(wrap);
+          eventsList.appendChild(li);
+        });
+      }
+
+      function renderCalendar(y,m){
+        monthTitle.textContent = new Date(y,m,1).toLocaleString(undefined,{ month:'long', year:'numeric' });
+        calBody.innerHTML = '';
+
+        const first = new Date(y,m,1);
+        const start = first.getDay();
+        const daysInMonth = new Date(y,m+1,0).getDate();
+
+        let dayIndex = 1 - start;
+        for(let row=0; row<6; row++){
+          const tr = document.createElement('tr');
+          for(let col=0; col<7; col++, dayIndex++){
+            const td = document.createElement('td');
+            const dateObj = new Date(y,m,dayIndex);
+            const inMonth = dateObj.getMonth() === m;
+            td.textContent = dateObj.getDate();
+
+            if(!inMonth){
+              td.classList.add('inactive');
+            } else {
+              // mark selected if matches
+              if(dateObj.getFullYear() === selected.year && dateObj.getMonth() === selected.month && dateObj.getDate() === selected.day){
+                td.classList.add('selected');
+              }
+              td.style.cursor = 'pointer';
+              td.addEventListener('click', ()=> {
+                // Remove any programmatic highlight on Grades (we don't modify Grades here)
+                // Update selected and render
+                selected = { year: dateObj.getFullYear(), month: dateObj.getMonth(), day: dateObj.getDate() };
+                renderCalendar(viewYear, viewMonth);
+                renderEvents(selected.year, selected.month, selected.day);
+                updateSidebarBadge(selected.year, selected.month, selected.day);
+              });
+            }
+            tr.appendChild(td);
+          }
+          calBody.appendChild(tr);
+        }
+
+        // events for selected if visible, otherwise 1st of month
+        if(selected.year === y && selected.month === m) {
+          renderEvents(selected.year, selected.month, selected.day);
+          updateSidebarBadge(selected.year, selected.month, selected.day);
+        } else {
+          renderEvents(y,m,1);
+          // optionally clear badge when navigating away; comment out if you want badge to persist
+          // clearSidebarBadge();
+        }
+      }
+
+      prev.addEventListener('click', ()=> {
+        viewMonth--;
+        if(viewMonth < 0){ viewMonth = 11; viewYear--; }
+        renderCalendar(viewYear, viewMonth);
+      });
+      next.addEventListener('click', ()=> {
+        viewMonth++;
+        if(viewMonth > 11){ viewMonth = 0; viewYear++; }
+        renderCalendar(viewYear, viewMonth);
+      });
+
+      // Remove persistent active highlight on Grades while on Calendar:
+      // Ensure Grades doesn't have an 'active' class at load (user requested no persistent highlight).
+      gradesItem.classList.remove('active');
+      // But keep hover styles: they are handled by CSS :hover.
+
+      // initial render (January 2026)
+      renderCalendar(viewYear, viewMonth);
+
+      // set initial badge to selected default
+      updateSidebarBadge(selected.year, selected.month, selected.day);
+
+      // expose EVENTS for debug
+      window._EVENTS = EVENTS;
+    })();
+  </script>
+</body>
+</html>

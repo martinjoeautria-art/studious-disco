@@ -1,0 +1,743 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Grades — Student Input (Simple) — Fixed Logo</title>
+  <style>
+    :root {
+      --sidebar-width: 260px;
+      --brand-green: #024F17;
+      --muted: #6b7280;
+      --panel-alpha: 0.94;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Georgia, serif;
+      background-image: url("GIST.png");
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      min-height: 100vh;
+      color: #1f2937;
+    }
+
+    /* Topbar */
+    .topbar {
+      position: fixed; left:0; right:0; top:0; height:56px;
+      background: var(--brand-green); color:#fff;
+      display:flex; align-items:center; justify-content:space-between;
+      padding:0 18px; z-index:60; box-shadow:0 1px 0 rgba(0,0,0,0.12);
+    }
+    .topbar-left { display:flex; align-items:center; gap:10px; }
+    .user-subject { text-transform:uppercase; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-right:6px; opacity:0.95; font-weight:700;}
+    .topbar-right { display:flex; align-items:center; gap:10px; font-weight:600; }
+    .user-name { text-transform:uppercase; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:360px; }
+
+    /* Lock + logout UI */
+    .lock-wrap { position: relative; display: inline-block; }
+    .lock {
+      width:36px;height:36px;border-radius:6px;background:rgba(255,255,255,0.95);
+      display:inline-flex;align-items:center;justify-content:center;color:var(--brand-green);font-weight:700; margin-left:8px;
+      cursor: pointer;
+    }
+    .logout-btn {
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      padding: 8px 10px;
+      border-radius: 6px;
+      background: #fff;
+      color: #024F17;
+      border: 1px solid rgba(0,0,0,0.06);
+      box-shadow: 0 6px 12px rgba(0,0,0,0.12);
+      font-weight:700;
+      cursor: pointer;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-6px);
+      transition: opacity .12s ease, transform .12s ease;
+      z-index: 200;
+    }
+    /* show the logout button on hover or when lock-wrap contains focus */
+    .lock-wrap:hover .logout-btn,
+    .lock-wrap:focus-within .logout-btn {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+
+    .app { display:flex; min-height:100vh; }
+
+    /* Sidebar */
+    .sidebar {
+      width:var(--sidebar-width); margin-top:56px;
+      background: rgba(0,0,0,0.45); padding:18px; color:#fff;
+      backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+      display:flex; flex-direction:column; gap:12px; min-height: calc(100vh - 56px);
+      border-right:1px solid rgba(255,255,255,0.06);
+    }
+    .brand { text-align:center; }
+    .logo-wrap {
+      margin:12px auto;
+      width:170px; height:170px;
+      background: rgba(255,255,255,0.92);
+      border-radius:50%; padding:10px;
+      display:flex; align-items:center; justify-content:center; overflow:hidden;
+      box-shadow:0 3px 8px rgba(0,0,0,0.12);
+      position:relative; cursor:pointer;
+    }
+    .logo-wrap img { max-width:100%; max-height:100%; display:block; border-radius:50%; }
+    .logo-placeholder { color:var(--brand-green); font-weight:700; text-align:center; padding:8px; }
+
+    /* removed change/remove buttons per request - keep layout tidy */
+    .logo-actions { display:none; }
+
+    .btn { background:#fff; color:var(--brand-green); border:0; padding:8px 12px; border-radius:6px; cursor:pointer; font-weight:600; font-size:13px; }
+    .btn.secondary { background:transparent; color:var(--brand-green); border:1px solid rgba(2,79,23,0.12); }
+
+    nav.menu { margin-top:6px; border-top:1px solid rgba(255,255,255,0.06); padding-top:12px; flex:1; }
+    nav .item { display:block; padding:12px 10px; color:rgba(255,255,255,0.95); text-decoration:none; border-radius:6px; margin:6px 4px; }
+    nav .item.active { background:var(--brand-green); color:#fff; box-shadow: inset 0 -3px rgba(0,0,0,0.08); }
+
+    main.content { flex:1; padding: 84px 28px 28px 28px; height:100vh; overflow:auto; }
+    .container { max-width:1100px; margin:0 auto; }
+
+    .panel { background: rgba(255,255,255,var(--panel-alpha)); border-radius:8px; padding:18px; margin-bottom:18px; box-shadow:0 6px 16px rgba(31,41,55,0.06); }
+    .panel h2 { margin:0 0 12px 0; color:#111827; text-align:left; display:inline-block; }
+    .panel-title[contenteditable="true"] { display:inline-block; padding:6px 8px; border-radius:6px; min-width:180px; cursor:text; }
+
+    .panel-header {
+      display:flex;
+      align-items:center;
+      gap:12px;
+      margin-bottom:10px;
+      flex-wrap:wrap;
+    }
+    .panel-toolbar {
+      display:flex;
+      gap:8px;
+      align-items:center;
+      justify-content:flex-start;
+    }
+    .panel-toolbar .btn { padding:6px 10px; font-weight:700; border-radius:6px; font-size:13px; }
+    .panel-toolbar .btn.secondary { background:transparent; border:1px solid rgba(2,79,23,0.08); color:var(--brand-green); }
+
+    .meta { display:flex; gap:12px; flex-wrap:wrap; justify-content:flex-start; margin-bottom:12px; }
+    .meta .item { background:#f8fafc; padding:10px 14px; border-radius:8px; font-size:14px; color:#111827; min-width:140px; text-align:center; }
+    .meta .small[contenteditable="true"] { min-width:90px; padding:6px 8px; border-radius:6px; background:transparent; border:1px solid transparent; cursor:text; }
+    .controls { display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-start; margin-bottom:12px; align-items:center; }
+
+    .students-area { margin-top:8px; background:rgba(255,255,255,0.98); padding:12px; border-radius:8px; box-shadow:0 6px 12px rgba(0,0,0,0.04); }
+    .students-controls { display:flex; gap:8px; align-items:center; margin-bottom:8px; }
+    .students-wrapper { margin-top:6px; }
+    .students-table { width:100%; border-collapse:collapse; }
+    .students-table thead { background:var(--brand-green); color:#fff; }
+    .students-table th, .students-table td { padding:8px; border:1px solid #e6eef0; font-size:13px; text-align:left; vertical-align:middle; }
+    .students-table input[type="number"], .students-table input[type="text"] { width:100%; padding:6px 8px; border-radius:6px; border:1px solid #d1d5db; box-sizing:border-box; font-size:13px; }
+    .small-muted { font-size:12px; color:var(--muted); }
+    .tiny-btn { padding:6px 8px; border-radius:6px; background:#fff; border:1px solid #cfcfcf; cursor:pointer; }
+    .danger { background:#ffecec; border-color:#ffbcbc; }
+
+    @media (max-width:900px) {
+      .sidebar { display:none; }
+      main.content { padding: 90px 14px 14px 14px; }
+    }
+
+    /* Drag overlay */
+    .logo-wrap.dragover::after { content:"Drop image to replace"; position:absolute; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(2,6,23,0.5); color:#fff; font-weight:700; border-radius:50%; }
+
+    /* Teacher help widget
+       green theme - matches student widget
+    */
+    .gd-help {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      width: 64px;
+      height: 64px;
+      border-radius: 999px;
+      background: linear-gradient(180deg,#00c66a,#016a34);
+      color: white;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-weight:800;
+      cursor:pointer;
+      z-index: 2147483000;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.25);
+      transition: transform .16s ease, box-shadow .16s ease, width .18s ease, height .18s ease, border-radius .18s ease;
+      overflow: visible;
+    }
+    .gd-help:hover { transform: translateY(-6px); box-shadow: 0 18px 40px rgba(0,0,0,0.3); }
+    .gd-help.gd-expanded { width: 380px; height: 460px; border-radius: 12px; padding: 12px; flex-direction: column; align-items: stretch; justify-content: flex-start; }
+    .gd-hdr { display:flex; align-items:center; justify-content:space-between; gap:12px; color:#fff; }
+    .gd-avatar { width:44px; height:44px; border-radius:8px; background: rgba(255,255,255,0.12); display:flex; align-items:center; justify-content:center; font-weight:900; }
+    .gd-title { font-weight:900; font-size:15px; }
+    .gd-sub { font-size:12px; opacity:0.95; margin-top:2px; }
+    .gd-body { margin-top:10px; display:flex; flex-direction:column; gap:8px; flex:1 1 auto; color:#062215; }
+    .gd-messages { flex:1 1 auto; overflow:auto; background:#fff; padding:10px; border-radius:8px; border:1px solid rgba(0,0,0,0.04); }
+    .gd-msg { margin:6px 0; padding:8px 10px; border-radius:12px; max-width:84%; font-size:14px; line-height:1.3; }
+    .gd-msg.gd-bot { background:#eaf9ef; color:#023a12; font-weight:700; align-self:flex-start; }
+    .gd-msg.gd-user { background:#f3f4f6; color:#111827; font-weight:600; align-self:flex-end; }
+    .gd-controls { display:flex; gap:8px; margin-top:8px; align-items:center; }
+    .gd-input { flex:1; padding:10px; border-radius:8px; border:1px solid #fff2df; font-size:14px; }
+    .gd-send { background:#016a34; color:#fff; border:0; padding:10px 12px; border-radius:8px; cursor:pointer; font-weight:800; }
+    .gd-chips { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+    .gd-chip { background:#e9fff0; color:#016a34; padding:6px 10px; border-radius:999px; border:1px solid rgba(2,79,23,0.06); cursor:pointer; font-weight:800; font-size:13px; }
+    .gd-close { background:transparent; border:0; color:#fff; font-weight:900; font-size:16px; cursor:pointer; }
+    @media (max-width:420px) { .gd-help.gd-expanded { width:92%; right:4%; bottom:10px; height:64vh; } }
+  </style>
+</head>
+<body>
+  <div class="topbar" role="banner" aria-label="Top bar">
+    <div class="topbar-left">
+      <div class="user-subject" data-default=""></div>
+    </div>
+
+    <div class="topbar-right" role="navigation" aria-label="User">
+      <div class="user-name" data-default="AUSTRIA, MARTIN JOE MARABE">AUSTRIA, MARTIN JOE MARABE</div>
+
+      <!-- Lock + logout: hover or focus reveals the logout button; keyboard accessible -->
+      <div class="lock-wrap">
+        <div class="lock" id="topbar-lock" title="Account locked / secure" tabindex="0" role="button" aria-label="Account actions">🔒</div>
+        <button id="logout-btn" class="logout-btn" aria-label="Log out">Log out</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="app">
+    <aside class="sidebar" role="navigation" aria-label="Main sidebar">
+      <div class="brand">
+        <h1>GIST + Academic</h1>
+        <p>GIST School Management System</p>
+      </div>
+
+      <div id="logoWrap" class="logo-wrap" title="Institution logo">
+        <img id="logoImg" alt="GIST Logo" style="display:none">
+        <div id="logoPlaceholder" class="logo-placeholder">GIST Logo</div>
+      </div>
+
+      <nav class="menu" aria-label="Main menu">
+        <!-- "Section Offering" and "Profile" removed as requested -->
+        <a class="item active" href="teacher.html" aria-current="page">Grades</a>
+        <a class="item" href="CALENDAR.html">Calendar</a>
+      </nav>
+    </aside>
+
+    <main class="content" role="main">
+      <div class="container">
+
+        <div class="panel" data-panel="A" role="region" aria-label="Grades panel A">
+          <h2 class="panel-title" contenteditable="true" data-panel="A">Grades - Panel A</h2>
+
+          <div class="meta" role="list">
+            <div class="item" role="listitem"><strong>School Year</strong><div class="small" contenteditable="true" data-meta="school-year" data-panel="A">2024-2025</div></div>
+            <div class="item" role="listitem"><strong>Term</strong><div class="small" contenteditable="true" data-meta="term" data-panel="A">Third</div></div>
+            <div class="item" role="listitem"><strong>Course</strong><div class="small" contenteditable="true" data-meta="course" data-panel="A">ITS - Academic Track</div></div>
+            <div class="item" role="listitem"><strong>Year Level</strong><div class="small" contenteditable="true" data-meta="year-level" data-panel="A">COLLAGE</div></div>
+            <div class="item" role="listitem"><strong>Enrollment Status</strong><div class="small" contenteditable="true" data-meta="enrollment-status" data-panel="A">—</div></div>
+          </div>
+
+          <div class="controls" aria-hidden="false">
+            <button data-action="add-student" class="btn">Add Row</button>
+            <button data-action="export-students" class="btn">Export CSV</button>
+            <button data-action="export-students-json" class="btn">Export JSON</button>
+            <button data-action="save-students" class="btn">Save Panel</button>
+            <button data-action="load-students" class="btn secondary">Load Students</button>
+          </div>
+
+          <div class="students-area" aria-live="polite">
+            <div class="students-controls">
+              <div class="small-muted">Students — enter names and their grade for this panel. Converted grade shows (GP (percent)).</div>
+            </div>
+            <div class="students-wrapper"></div>
+          </div>
+
+          <div class="stats" style="margin-top:12px;">
+            <div class="stat"><strong>Students</strong><div class="small" data-total-students>0</div></div>
+            <div class="stat"><strong>Class Average</strong><div class="small" data-class-avg>—</div></div>
+          </div>
+        </div>
+
+        <div class="panel" data-panel="B" role="region" aria-label="Grades panel B">
+          <h2 class="panel-title" contenteditable="true" data-panel="B">Grades - Panel B</h2>
+
+          <div class="meta" role="list">
+            <div class="item" role="listitem"><strong>School Year</strong><div class="small" contenteditable="true" data-meta="school-year" data-panel="B">2023-2024</div></div>
+            <div class="item" role="listitem"><strong>Term</strong><div class="small" contenteditable="true" data-meta="term" data-panel="B">Second</div></div>
+            <div class="item" role="listitem"><strong>Course</strong><div class="small" contenteditable="true" data-meta="course" data-panel="B">Senior High School - Academic Track</div></div>
+            <div class="item" role="listitem"><strong>Year Level</strong><div class="small" contenteditable="true" data-meta="year-level" data-panel="B">Grade 12</div></div>
+            <div class="item" role="listitem"><strong>Enrollment Status</strong><div class="small" contenteditable="true" data-meta="enrollment-status" data-panel="B">—</div></div>
+          </div>
+
+          <div class="controls" aria-hidden="false">
+            <button data-action="add-student" class="btn">Add Row</button>
+            <button data-action="export-students" class="btn secondary">Export CSV</button>
+            <button data-action="export-students-json" class="btn secondary">Export JSON</button>
+            <button data-action="save-students" class="btn">Save Panel</button>
+            <button data-action="load-students" class="btn secondary">Load Students</button>
+          </div>
+
+          <div class="students-area">
+            <div class="students-controls">
+              <div class="small-muted">Students — enter names and their grade for this panel.</div>
+            </div>
+            <div class="students-wrapper"></div>
+          </div>
+
+          <div class="stats" style="margin-top:12px;">
+            <div class="stat"><strong>Students</strong><div class="small" data-total-students>0</div></div>
+            <div class="stat"><strong>Class Average</strong><div class="small" data-class-avg>—</div></div>
+          </div>
+        </div>
+
+        <div class="panel" data-panel="C" role="region" aria-label="Grades panel C">
+          <h2 class="panel-title" contenteditable="true" data-panel="C">Grades - Panel C</h2>
+
+          <div class="meta" role="list">
+            <div class="item" role="listitem"><strong>School Year</strong><div class="small" contenteditable="true" data-meta="school-year" data-panel="C">2023-2024</div></div>
+            <div class="item" role="listitem"><strong>Term</strong><div class="small" contenteditable="true" data-meta="term" data-panel="C">First</div></div>
+            <div class="item" role="listitem"><strong>Course</strong><div class="small" contenteditable="true" data-meta="course" data-panel="C">Senior High School - Academic Track</div></div>
+            <div class="item" role="listitem"><strong>Year Level</strong><div class="small" contenteditable="true" data-meta="year-level" data-panel="C">Grade 12</div></div>
+            <div class="item" role="listitem"><strong>Enrollment Status</strong><div class="small" contenteditable="true" data-meta="enrollment-status" data-panel="C">—</div></div>
+          </div>
+
+          <div class="controls" aria-hidden="false">
+            <button data-action="add-student" class="btn">Add Row</button>
+            <button data-action="export-students" class="btn secondary">Export CSV</button>
+            <button data-action="export-students-json" class="btn secondary">Export JSON</button>
+            <button data-action="save-students" class="btn">Save Panel</button>
+            <button data-action="load-students" class="btn secondary">Load Students</button>
+          </div>
+
+          <div class="students-area">
+            <div class="students-controls">
+              <div class="small-muted">Students — enter names and their grade for this panel.</div>
+            </div>
+            <div class="students-wrapper"></div>
+          </div>
+
+          <div class="stats" style="margin-top:12px;">
+            <div class="stat"><strong>Students</strong><div class="small" data-total-students>0</div></div>
+            <div class="stat"><strong>Class Average</strong><div class="small" data-class-avg>—</div></div>
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- Teacher help widget (bottom-right). Expands while pointer hovers on it. -->
+  <div id="gdTeacherHelp" class="gd-help" role="dialog" aria-label="Teacher Help" tabindex="0">
+    <div id="gdTCollapsed" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:20px">🛠</div>
+
+    <div id="gdTExpanded" style="display:none;width:100%;height:100%;flex-direction:column;color:#fff">
+      <div class="gd-hdr">
+        <div style="display:flex;gap:10px;align-items:center">
+          <div class="gd-avatar">TC</div>
+          <div>
+            <div class="gd-title">Teacher Help</div>
+            <div class="gd-sub">Editing & student management</div>
+          </div>
+        </div>
+        <div><button id="gdTClose" class="gd-close" aria-label="Close help">✕</button></div>
+      </div>
+
+      <div class="gd-body">
+        <div id="gdTMessages" class="gd-messages" role="log" aria-live="polite"></div>
+
+        <div class="gd-chips" id="gdTChips">
+          <button class="gd-chip" data-q="Can't edit grades">Can't edit grades</button>
+          <button class="gd-chip" data-q="Can't add student name">Can't add student name</button>
+          <button class="gd-chip" data-q="Student marked incomplete">Student is incomplete</button>
+          <button class="gd-chip" data-q="Rows disappear after save">Rows disappear after save</button>
+          <button class="gd-chip" data-q="Permission error">Permission error</button>
+        </div>
+
+        <div class="gd-controls">
+          <input id="gdTInput" class="gd-input" placeholder="Describe your problem (e.g. 'Can't add student name')" aria-label="Help input" />
+          <button id="gdTSend" class="gd-send" aria-label="Send">Ask</button>
+        </div>
+
+        <div style="font-size:12px;color:rgba(255,255,255,0.9);margin-top:6px">Automated answers (local only)</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Helpers
+    const qs = s => document.querySelector(s);
+    const qsa = s => Array.from(document.querySelectorAll(s));
+
+    function percentToGradePoint(p) {
+      if (p >= 98) return '1.00';
+      if (p >= 95) return '1.25';
+      if (p >= 92) return '1.50';
+      if (p >= 89) return '1.75';
+      if (p >= 86) return '2.00';
+      if (p >= 83) return '2.25';
+      if (p >= 80) return '2.50';
+      if (p >= 77) return '2.75';
+      if (p >= 75) return '3.00';
+      return '5.00';
+    }
+    function formatAverageDisplay(percent) {
+      if (percent === '' || percent === null || percent === undefined) return '—';
+      const p = parseFloat(percent);
+      if (isNaN(p)) return '—';
+      const gp = percentToGradePoint(p);
+      return `${gp} (${Math.round(p)})`;
+    }
+
+    // Storage helpers
+    function studentsStorageKey(panelId){ return `grades_students_${panelId}`; }
+    function saveStudents(panelId, students){ try{ localStorage.setItem(studentsStorageKey(panelId), JSON.stringify(students)); } catch(e){} }
+    function loadStudents(panelId){ try{ const s = localStorage.getItem(studentsStorageKey(panelId)); return s ? JSON.parse(s) : []; } catch(e){ return []; } }
+
+    function computeRemarks(grade) {
+      if (grade === '' || typeof grade === 'undefined' || grade === null || isNaN(grade)) return '—';
+      return grade >= 75 ? 'Pass' : 'Fail';
+    }
+
+    function renderStudentsForPanel(panelId) {
+      const panel = document.querySelector(`.panel[data-panel="${panelId}"]`);
+      if (!panel) return;
+      const wrapper = panel.querySelector('.students-wrapper');
+      const students = loadStudents(panelId);
+
+      const tbl = document.createElement('table');
+      tbl.className = 'students-table';
+      const thead = document.createElement('thead');
+      const headRow = document.createElement('tr');
+      ['#','Student ID','Student Name','Grade','Converted','Remarks','Actions'].forEach(h => { const th = document.createElement('th'); th.textContent = h; headRow.appendChild(th); });
+      thead.appendChild(headRow);
+      tbl.appendChild(thead);
+
+      const tbody = document.createElement('tbody');
+
+      students.forEach((st, i) => {
+        const tr = document.createElement('tr');
+
+        const idxTd = document.createElement('td'); idxTd.textContent = i+1; tr.appendChild(idxTd);
+
+        const idTd = document.createElement('td');
+        const idInput = document.createElement('input'); idInput.type='text'; idInput.value = st.id || '';
+        idInput.addEventListener('input', () => { st.id = idInput.value; saveStudents(panelId, students); });
+        idTd.appendChild(idInput); tr.appendChild(idTd);
+
+        const nameTd = document.createElement('td');
+        const nameInput = document.createElement('input'); nameInput.type='text'; nameInput.value = st.name || '';
+        nameInput.addEventListener('input', () => { st.name = nameInput.value; saveStudents(panelId, students); });
+        nameTd.appendChild(nameInput); tr.appendChild(nameTd);
+
+        const gradeTd = document.createElement('td');
+        const gradeInput = document.createElement('input'); gradeInput.type='number'; gradeInput.step='0.01'; gradeInput.min='0'; gradeInput.max='100';
+        gradeInput.value = (typeof st.grade !== 'undefined' && st.grade !== null) ? st.grade : '';
+        gradeInput.addEventListener('input', () => {
+          const v = gradeInput.value;
+          st.grade = (v === '') ? '' : parseFloat(v);
+          saveStudents(panelId, students);
+          convTd.textContent = formatAverageDisplay(st.grade);
+          remarksTd.textContent = computeRemarks(st.grade);
+          updatePanelStats(panelId);
+        });
+        gradeTd.appendChild(gradeInput); tr.appendChild(gradeTd);
+
+        const convTd = document.createElement('td'); convTd.textContent = formatAverageDisplay(st.grade); tr.appendChild(convTd);
+
+        const remarksTd = document.createElement('td'); remarksTd.textContent = computeRemarks(st.grade); tr.appendChild(remarksTd);
+
+        const actionsTd = document.createElement('td');
+        const delBtn = document.createElement('button'); delBtn.className='tiny-btn danger'; delBtn.textContent='Remove';
+        delBtn.addEventListener('click', () => {
+          const idx = students.indexOf(st);
+          if (idx >= 0) { students.splice(idx,1); saveStudents(panelId, students); renderStudentsForPanel(panelId); updatePanelStats(panelId); }
+        });
+        actionsTd.appendChild(delBtn);
+        tr.appendChild(actionsTd);
+
+        tbody.appendChild(tr);
+      });
+
+      tbl.appendChild(tbody);
+
+      wrapper.innerHTML = '';
+      wrapper.appendChild(tbl);
+
+      updatePanelStats(panelId);
+    }
+
+    function updatePanelStats(panelId) {
+      const panel = document.querySelector(`.panel[data-panel="${panelId}"]`);
+      if (!panel) return;
+      const students = loadStudents(panelId);
+      const totalEl = panel.querySelector('[data-total-students]');
+      const avgEl = panel.querySelector('[data-class-avg]');
+
+      const numericGrades = (students || []).map(s => (typeof s.grade === 'number' ? s.grade : NaN)).filter(g => !isNaN(g));
+      const count = students.length;
+      if (totalEl) totalEl.textContent = count;
+      if (avgEl) {
+        if (!numericGrades.length) avgEl.textContent = '—';
+        else {
+          const sum = numericGrades.reduce((a,b)=>a+b,0);
+          const avgPercent = sum / numericGrades.length;
+          avgEl.textContent = formatAverageDisplay(avgPercent);
+        }
+      }
+    }
+
+    // Toolbar / controls delegation
+    document.body.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-action]');
+      if (!btn) return;
+      const panel = btn.closest('.panel');
+      if (!panel) return;
+      const panelId = panel.dataset.panel;
+      const action = btn.getAttribute('data-action');
+
+      if (action === 'add-student') {
+        const arr = loadStudents(panelId);
+        arr.push({ id:'', name:'', grade:'' });
+        saveStudents(panelId, arr);
+        renderStudentsForPanel(panelId);
+        updatePanelStats(panelId);
+        setTimeout(()=> {
+          const last = panel.querySelector('.students-wrapper tbody tr:last-child');
+          if (last) {
+            const nameInput = last.querySelector('td:nth-child(3) input');
+            if (nameInput) nameInput.focus();
+          }
+        }, 50);
+      } else if (action === 'export-students') {
+        exportStudentsCsv(panelId);
+      } else if (action === 'export-students-json') {
+        exportStudentsJson(panelId);
+      } else if (action === 'save-students') {
+        try { const arr = loadStudents(panelId); saveStudents(panelId, arr); alert('Panel saved.'); } catch(e){ alert('Save failed'); }
+      } else if (action === 'load-students') {
+        renderStudentsForPanel(panelId);
+        updatePanelStats(panelId);
+      }
+    });
+
+    function exportStudentsCsv(panelId) {
+      const students = loadStudents(panelId);
+      const headers = ['Student ID','Student Name','Grade (pct)','Converted (GP)','Remarks'];
+      const lines = [headers.join(',')];
+      students.forEach(s => {
+        const pct = (typeof s.grade === 'number') ? s.grade.toFixed(02) : '';
+        const conv = (typeof s.grade === 'number') ? percentToGradePoint(s.grade) + ` (${Math.round(s.grade)})` : '';
+        const row = [s.id || '', s.name || '', pct, conv, computeRemarks(s.grade)];
+        const esc = row.map(v => {
+          const s = String(v || '');
+          return (s.includes('"') || s.includes(',') || s.includes('\n')) ? `"${s.replace(/"/g,'""')}"` : s;
+        });
+        lines.push(esc.join(','));
+      });
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = `students-${panelId}.csv`; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    }
+
+    function exportStudentsJson(panelId) {
+      const students = loadStudents(panelId);
+      const out = students.map(s => ({
+        id: s.id || '',
+        name: s.name || '',
+        grade_percent: (typeof s.grade === 'number') ? s.grade : null,
+        converted: (typeof s.grade === 'number') ? percentToGradePoint(s.grade) + ` (${Math.round(s.grade)})` : null,
+        remarks: computeRemarks(s.grade)
+      }));
+      const blob = new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = `students-${panelId}.json`; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    }
+
+    // Topbar update
+    function updateTopbarFromStorage() {
+      try {
+        const nameRaw = localStorage.getItem('fullName') || localStorage.getItem('grades_user_name') || '';
+        const subjectRaw = localStorage.getItem('teacher_subject') || '';
+        const subjEl = document.querySelector('.topbar .user-subject');
+        const nameEl = document.querySelector('.topbar .user-name');
+        if (subjEl) {
+          if (subjectRaw && subjectRaw.trim()) { subjEl.textContent = subjectRaw.trim().toUpperCase(); subjEl.style.display = 'block'; }
+          else { subjEl.textContent = ''; subjEl.style.display = 'none'; }
+        }
+        if (nameEl) nameEl.textContent = nameRaw ? nameRaw.toUpperCase() : nameEl.getAttribute('data-default') || '';
+      } catch(e){}
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      // Try to load and show the logo image file "gist.jpg" (place gist.jpg in the same folder as this HTML file).
+      const logoImg = document.getElementById('logoImg');
+      const logoPlaceholder = document.getElementById('logoPlaceholder');
+      if (logoImg) {
+        logoImg.src = 'gist.jpg';
+        logoImg.onload = () => {
+          logoImg.style.display = 'block';
+          if (logoPlaceholder) logoPlaceholder.style.display = 'none';
+        };
+        logoImg.onerror = () => {
+          // if the image fails to load, keep the placeholder visible
+          logoImg.style.display = 'none';
+          if (logoPlaceholder) logoPlaceholder.style.display = 'block';
+        };
+      }
+
+      qsa('.panel').forEach(panel => { renderStudentsForPanel(panel.dataset.panel); updatePanelStats(panel.dataset.panel); });
+      updateTopbarFromStorage();
+
+      // Attach logout behaviour (keyboard & click)
+      const logoutBtn = document.getElementById('logout-btn');
+      const lock = document.getElementById('topbar-lock');
+      if (logoutBtn && lock) {
+        // Click logout
+        logoutBtn.addEventListener('click', (ev) => {
+          ev.preventDefault();
+          try {
+            localStorage.removeItem('token');
+            localStorage.removeItem('studentId');
+            localStorage.removeItem('fullName');
+            localStorage.removeItem('grades_user_name');
+            localStorage.removeItem('grades_user_role');
+          } catch (e) {}
+          // Redirect to sign-up/login form
+          window.location.href = 'search.html';
+        });
+
+        // Keyboard support: Enter/Space when lock focused will focus logout button (reveal via :focus-within)
+        lock.addEventListener('keydown', (ev) => {
+          if (ev.key === 'Enter' || ev.key === ' ') {
+            ev.preventDefault();
+            logoutBtn.focus();
+          }
+        });
+
+        // Clicking the lock focuses logout (pointer users)
+        lock.addEventListener('click', () => logoutBtn.focus());
+      }
+    });
+
+    window.addEventListener('storage', (e) => {
+      if (!e.key) return;
+      if (e.key === 'fullName' || e.key === 'grades_user_name' || e.key === 'teacher_subject') updateTopbarFromStorage();
+      if (e.key && e.key.startsWith('grades_students_')) {
+        const panelId = e.key.replace('grades_students_','');
+        renderStudentsForPanel(panelId);
+        updatePanelStats(panelId);
+      }
+    });
+
+    window.addEventListener('beforeunload', () => {
+      qsa('.panel').forEach(panel => {
+        const panelId = panel.dataset.panel;
+        const arr = loadStudents(panelId);
+        saveStudents(panelId, arr);
+      });
+    });
+
+    /* Teacher help widget script (behavior) */
+    (function(){
+      const widget = document.getElementById('gdTeacherHelp');
+      const collapsed = document.getElementById('gdTCollapsed');
+      const expanded = document.getElementById('gdTExpanded');
+      const messages = document.getElementById('gdTMessages');
+      const input = document.getElementById('gdTInput');
+      const send = document.getElementById('gdTSend');
+      const closeBtn = document.getElementById('gdTClose');
+      const chips = document.querySelectorAll('.gd-chip');
+
+      const KB = [
+        { patterns:[/can't edit/i,/cannot edit/i,/edit grades/i], answer: "If you can't edit, confirm panel is not locked and you have teacher permissions. Try refreshing, check browser console for errors, and ensure you press 'Save Panel' after edits. If permissions are missing, contact admin." },
+        { patterns:[/can't add student/i,/add student name/i,/add row/i], answer: "Use 'Add Row' to insert a student. If rows disappear after saving, check localStorage availability, or export (CSV) before saving as backup. Try in private mode to rule out extension interference." },
+        { patterns:[/student incomplete/i,/incomplete/i], answer: "Incomplete status usually indicates missing grade components or requirements. Check the student's entries and required assessments; consult registrar if student submitted requirements but still marked incomplete." },
+        { patterns:[/rows disappear/i,/saved but gone/i], answer: "If rows disappear after save, ensure localStorage isn't blocked, check console for quota errors, and export CSV before trying again. Also test in another browser/profile." },
+        { patterns:[/permission/i,/access denied/i], answer: "Permission errors mean your account lacks the needed role. Confirm you're logged in with a teacher account created via Teacher Sign Up. For production, ask admin to grant grading rights." }
+      ];
+      const FALLBACK = "Try: 'Can't edit grades', 'Can't add student name', 'Student is incomplete', 'Rows disappear after save', or 'Permission error'.";
+
+      const CHAT_KEY = 'gd_help_teacher_chat_v1';
+
+      function saveChat(){ try{ const nodes = messages.querySelectorAll('.gd-t-msg'); const arr = Array.from(nodes).map(n=>({who: n.classList.contains('gd-bot') ? 'bot' : 'user', text: n.textContent})); sessionStorage.setItem(CHAT_KEY, JSON.stringify(arr)); }catch(e){} }
+      function loadChat(){ try{ const raw = sessionStorage.getItem(CHAT_KEY); if (!raw) return false; const arr = JSON.parse(raw); messages.innerHTML=''; arr.forEach(m=> appendMsg(m.text, m.who)); return true; }catch(e){ return false; } }
+      function appendMsg(text, who='bot'){ const d=document.createElement('div'); d.className='gd-t-msg ' + (who==='bot'?'gd-bot':'gd-user'); d.textContent=text; messages.appendChild(d); messages.scrollTop = messages.scrollHeight; }
+
+      function findAnswer(q){ const s=(q||'').toLowerCase(); if (!s.trim()) return null; for (const item of KB){ for (const re of item.patterns){ if (re.test(s)) return item.answer; } } return null; }
+
+      // answerQuestion supports opts.appendQuestionMarkToBot to force a trailing question mark on the bot's reply
+      function answerQuestion(q, opts){
+        if (!q || !q.trim()){
+          appendMsg("Please describe the issue (e.g. 'Can't edit grades').",'bot');
+          saveChat();
+          return;
+        }
+
+        // Normalize and create a display string that always ends with a single question mark.
+        const qTrim = String(q).trim();
+        const base = qTrim.replace(/[。\.!?！\s]+$/u, ''); // remove trailing punctuation/whitespace
+        const userDisplay = base + '?';
+
+        // show user's question (with ensured trailing '?')
+        appendMsg(userDisplay, 'user');
+        saveChat();
+
+        const typing = document.createElement('div');
+        typing.className = 'gd-t-msg gd-bot';
+        typing.textContent = '…';
+        messages.appendChild(typing);
+        messages.scrollTop = messages.scrollHeight;
+
+        setTimeout(()=> {
+          typing.remove();
+          // Use the cleaned base (without trailing punctuation) for matching
+          let ans = findAnswer(base) || FALLBACK;
+          if (opts && opts.appendQuestionMarkToBot) {
+            // strip trailing punctuation/whitespace and append a single question mark
+            ans = String(ans).replace(/[。\.!?！\s]+$/u, '') + '?';
+          }
+          appendMsg(ans, 'bot');
+          saveChat();
+        }, 350 + Math.random()*500);
+      }
+
+      let expandedState = false;
+      function expand(){ if (expandedState) return; widget.classList.add('gd-expanded'); collapsed.style.display='none'; expanded.style.display='flex'; if (!loadChat()){ messages.innerHTML=''; appendMsg("Hi — I'm the Teacher Help Desk. Ask about editing grades, adding students, or permission issues."); saveChat(); } expandedState = true; setTimeout(()=> input.focus(), 120); }
+      function collapse(){ if (!expandedState) return; widget.classList.remove('gd-expanded'); collapsed.style.display='flex'; expanded.style.display='none'; expandedState = false; }
+
+      widget.addEventListener('pointerenter', ()=> expand());
+      widget.addEventListener('pointerleave', ()=> collapse());
+
+      send.addEventListener('click', ()=> { const q = (input.value||'').trim(); input.value=''; answerQuestion(q); });
+      input.addEventListener('keydown', ev=>{ if (ev.key==='Enter'){ ev.preventDefault(); const q=(input.value||'').trim(); input.value=''; answerQuestion(q); }});
+
+      // Chip click behavior:
+      // 1) put chip text into the input so user sees it
+      // 2) clear previous conversation (and storage)
+      // 3) auto-send the question and request bot reply ends with '?'
+      chips.forEach(c=>{
+        c.addEventListener('click', ()=>{
+          const q = c.getAttribute('data-q') || c.textContent;
+          try { input.value = q; input.focus(); } catch(e){}
+          try { sessionStorage.removeItem(CHAT_KEY); messages.innerHTML = ''; } catch(e){}
+          setTimeout(()=>{
+            const toSend = (input.value || '').trim() || q;
+            // clear input after sending (if you'd like it preserved, remove the next line)
+            input.value = '';
+            // force the bot reply to end with a question mark for chip-triggered questions
+            answerQuestion(toSend, { appendQuestionMarkToBot: true });
+          }, 120);
+        });
+      });
+
+      closeBtn?.addEventListener('click', ev=>{ ev.stopPropagation(); collapse(); });
+
+      collapse();
+    })();
+  </script>
+</body>
+</html>

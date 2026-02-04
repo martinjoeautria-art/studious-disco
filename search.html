@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Grading Portal — Sign Up / Login (with Help Desk)</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    /* === KEEP ORIGINAL LAYOUT / FORM SIZE EXACTLY AS BEFORE === */
+    html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; }
+    body {
+      height: 100vh; width: 100vw;
+      font-family: 'Bodoni MT', Bodoni, serif;
+      background: url('school.jpg') no-repeat center center fixed;
+      background-size: cover; min-height: 100vh;
+    }
+    .center-fixed-wrap {
+      position: fixed; inset: 0;
+      display:flex; align-items:center; justify-content:center;
+      width:100vw; height:118vh; z-index:2; gap:38px;
+    }
+    .container {
+      background: rgba(20,20,20,0.3); border-radius:30px; box-shadow:0 0 24px #bebebe;
+      padding:40px 22px; min-width:300px; width:100%; max-width:500px; text-align:center;
+    }
+    .logo { width:150px; height:150px; margin:0 auto 30px; display:block; }
+    h2 { margin-bottom:12px; color:#024f17; }
+    .tabs { display:flex; justify-content:center; gap:12px; margin-bottom:18px; }
+
+    .tab-btn {
+      background:#fff; color:#000; border:none; padding:10px 18px; cursor:pointer;
+      border-radius:10px; font-weight:bold;
+      transition: background .16s ease, color .16s ease, transform .08s ease;
+    }
+    .tab-btn:hover, .tab-btn:focus, .tab-btn.active {
+      background:#024f17 !important; color:#fff !important; transform:translateY(-1px);
+    }
+
+    form { display:flex; flex-direction:column; gap:12px; margin-top:5px; }
+    input { padding:9px 12px; border:1px solid #aac4e9; border-radius:7px; font-size:18px; }
+    .login-btn { background:#024f17; color:#fff; border:none; padding:12px; border-radius:7px; font-size:15px; cursor:pointer; font-weight:bold; }
+    .signup-btn { background:#fff; color:#024f17; border:none; padding:12px; border-radius:7px; font-size:15px; cursor:pointer; font-weight:bold; }
+    .small-link { font-size:13px; color:#024f17; cursor:pointer; text-decoration:underline; background:none; border:none; }
+    .message { min-height:18px; margin-bottom:12px; color:#024f17; font-weight:600; display:none; }
+    @media (max-width:600px){ .container { width:98vw; } }
+
+    /* Throbber / spinner overlay for sign-up and login feedback */
+    .spinner-overlay {
+      position: fixed;
+      inset: 0;
+      display: none; /* toggled via JS */
+      align-items: center;
+      justify-content: center;
+      background: rgba(0,0,0,0.45);
+      z-index: 9999;
+    }
+    .spinner {
+      width: 64px;
+      height: 64px;
+      border: 8px solid rgba(255,255,255,0.85);
+      border-top: 8px solid #024f17;
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+      background: transparent;
+    }
+    .spinner-label {
+      margin-top: 12px;
+      color: #fff;
+      font-weight: 700;
+      text-align: center;
+      font-size: 14px;
+      font-family: sans-serif;
+    }
+    .spinner-box {
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+    }
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    /* Help widget styles (namespaced to avoid affecting layout) */
+    .gd-help {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      width: 64px;
+      height: 64px;
+      border-radius: 999px;
+      background: linear-gradient(180deg,#00c66a,#016a34);
+      color: white;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-weight:800;
+      cursor:pointer;
+      z-index: 2147483000;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.25);
+      transition: transform .16s ease, box-shadow .16s ease, width .18s ease, height .18s ease, border-radius .18s ease;
+      overflow: visible;
+    }
+    .gd-help:hover { transform: translateY(-6px); box-shadow: 0 18px 40px rgba(0,0,0,0.3); }
+
+    .gd-help.gd-expanded {
+      width: 360px;
+      height: 480px;
+      border-radius: 12px;
+      padding: 12px;
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: flex-start;
+    }
+
+    .gd-hdr { display:flex; align-items:center; justify-content:space-between; gap:12px; color:#fff; }
+    .gd-avatar { width:44px; height:44px; border-radius:8px; background: rgba(255,255,255,0.12); display:flex; align-items:center; justify-content:center; font-weight:900; }
+    .gd-title { font-weight:900; font-size:15px; }
+    .gd-sub { font-size:12px; opacity:0.95; margin-top:2px; }
+
+    .gd-body { margin-top:10px; display:flex; flex-direction:column; gap:8px; flex:1 1 auto; color:#062215; }
+    .gd-messages { flex:1 1 auto; overflow:auto; background:#fff; padding:10px; border-radius:8px; border:1px solid rgba(0,0,0,0.04); }
+    .gd-msg { margin:6px 0; padding:8px 10px; border-radius:12px; max-width:84%; font-size:14px; line-height:1.3; }
+    .gd-msg.gd-bot { background:#eaf9ef; color:#023a12; font-weight:700; align-self:flex-start; }
+    .gd-msg.gd-user { background:#f3f4f6; color:#111827; font-weight:600; align-self:flex-end; }
+
+    .gd-controls { display:flex; gap:8px; margin-top:8px; align-items:center; }
+    .gd-input { flex:1; padding:10px; border-radius:8px; border:1px solid #e6f4ea; font-size:14px; }
+    .gd-send { background:#016a34; color:#fff; border:0; padding:10px 12px; border-radius:8px; cursor:pointer; font-weight:800; }
+
+    .gd-chips { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+    .gd-chip { background:#e9fff0; color:#016a34; padding:6px 10px; border-radius:999px; border:1px solid rgba(2,79,23,0.06); cursor:pointer; font-weight:800; font-size:13px; }
+
+    .gd-close { background:transparent; border:0; color:#fff; font-weight:900; font-size:16px; cursor:pointer; }
+
+    @media (max-width:420px) {
+      .gd-help.gd-expanded { width: 92%; right: 4%; bottom: 10px; height: 64vh; }
+    }
+
+  </style>
+</head>
+<body>
+  <div class="center-fixed-wrap">
+    <div class="container">
+      <img src="gist.jpg" class="logo" alt="Logo"/>
+      <h2>Grading Portal</h2>
+
+      <div class="tabs">
+        <button id="tab-student" class="tab-btn" onclick="showTab('student','login')">Student</button>
+        <button id="tab-teacher" class="tab-btn" onclick="showTab('teacher','login')">Teacher</button>
+        <button id="tab-admin" class="tab-btn" onclick="showTab('admin','login')">Admin</button>
+      </div>
+
+      <div class="message" id="message"></div>
+
+      <!-- STUDENT LOGIN -->
+      <div class="form-section" id="student-login" style="display:none;">
+        <form id="student-login-form">
+          <h3>Student Log In</h3>
+          <input id="li-studentId" type="text" placeholder="Student ID (e.g. TVET-C0123-4567)" required pattern="^TVET-C0\d{3}-\d{4}$" title="Student ID must match: TVET-C0123-4567 (starts with TVET-C0)" />
+          <input id="li-password" type="password" placeholder="Password" required/>
+          <button type="submit" class="login-btn">Log In</button>
+          <button type="button" class="small-link" onclick="toSignUp('student')">No account? Sign Up</button>
+        </form>
+      </div>
+
+      <!-- STUDENT SIGNUP -->
+      <div class="form-section" id="student-signup" style="display:none;">
+        <form id="student-signup-form">
+          <h3>Student Sign Up</h3>
+          <input id="su-fullName" type="text" placeholder="Full Name" required pattern="^[A-Za-zÀ-ÖØ-öø-ÿ'`.\-]+\s*,\s*[A-Za-zÀ-ÖØ-öø-ÿ'`.\-]+(?:\s+[A-Za-zÀ-ÖØ-öø-ÿ'`.\-]+){1,}$" title="Enter full name as: Surname, Given Name Middle Name (e.g. Oroyo, Adrian Keith C.)" />
+          <input id="su-studentId" type="text" placeholder="Student ID (e.g. TVET-C0123-4567)" required pattern="^TVET-C0\d{3}-\d{4}$" title="Student ID must match: TVET-C0123-4567 (starts with TVET-C0)" />
+          <input id="su-email" type="email" placeholder="Email" required/>
+          <input id="su-password" type="password" placeholder="Create Password" required/>
+          <button type="submit" class="signup-btn">Sign Up</button>
+          <button type="button" class="small-link" onclick="toLogin('student')">Have account? Log In</button>
+        </form>
+      </div>
+
+      <!-- TEACHER LOGIN -->
+      <div class="form-section" id="teacher-login" style="display:none;">
+        <form id="teacher-login-form">
+          <h3>Teacher Log In</h3>
+          <input id="li-teacherId" type="text" placeholder="Teacher ID (e.g. No:12345)" required pattern="^No:\d{4,}$" title="Teacher ID must be like: No:12345 (No: followed by digits)" />
+          <input id="li-teacher-password" type="password" placeholder="Password" required/>
+          <button type="submit" class="login-btn">Log In</button>
+          <button type="button" class="small-link" onclick="toSignUp('teacher')">No account? Sign Up</button>
+        </form>
+      </div>
+
+      <!-- TEACHER SIGNUP (added subject input) -->
+      <div class="form-section" id="teacher-signup" style="display:none;">
+        <form id="teacher-signup-form">
+          <h3>Teacher Sign Up</h3>
+          <input id="tu-fullName" type="text" placeholder="Full Name" required pattern="^[A-Za-zÀ-ÖØ-öø-ÿ'`.\-]+\s*,\s*[A-Za-zÀ-ÖØ-öø-ÿ'`.\-]+(?:\s+[A-Za-zÀ-ÖØ-öø-ÿ'`.\-]+){1,}$" title="Enter full name as: Surname, Given Name Middle Name (e.g. Oroyo, Adrian Keith C.)" />
+          <input id="tu-teacherId" type="text" placeholder="Teacher ID (e.g. No:12345)" required pattern="^No:\d{4,}$" title="Teacher ID must be like: No:12345 (No: followed by digits)" />
+          <input id="tu-subject" type="text" placeholder="Subject (e.g. Mathematics)" required title="Enter the subject you teach" />
+          <input id="tu-email" type="email" placeholder="Email" required/>
+          <input id="tu-password" type="password" placeholder="Create Password" required/>
+          <button type="submit" class="signup-btn">Sign Up</button>
+          <button type="button" class="small-link" onclick="toLogin('teacher')">Have account? Log In</button>
+        </form>
+      </div>
+
+      <!-- ADMIN LOGIN -->
+      <div class="form-section" id="admin-login" style="display:none;">
+        <form id="admin-login-form">
+          <h3>Admin Log In</h3>
+          <input id="admin-username" type="text" placeholder="Admin Username (e.g. admin@gist.local)" required/>
+          <input id="admin-password" type="password" placeholder="Password (e.g. Admin123!)" required/>
+          <button type="submit" class="login-btn">Log In</button>
+          <div id="admin-error" role="alert" style="min-height:18px;margin-top:8px;"></div>
+        </form>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Spinner overlay used for sign-up and login feedback instead of alert / notif bar -->
+  <div id="signup-spinner" class="spinner-overlay" aria-hidden="true" role="status" aria-live="polite">
+    <div class="spinner-box">
+      <div class="spinner" aria-hidden="true"></div>
+      <div id="spinner-label" class="spinner-label">Processing…</div>
+    </div>
+  </div>
+
+  <!-- HELP DESK WIDGET (focused on Sign up & Login problems) -->
+  <div id="helpDesk" class="gd-help" role="dialog" aria-label="Help: Sign up & Login" aria-hidden="false">
+    <div id="hdCollapsed" role="button" aria-pressed="false"
+         style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:20px"
+         tabindex="0" aria-label="Open help">❓</div>
+
+    <div id="hdExpanded" style="display:none;width:100%;height:100%;flex-direction:column;color:#fff">
+      <div class="gd-hdr">
+        <div style="display:flex;gap:10px;align-items:center">
+          <div class="gd-avatar">AI</div>
+          <div>
+            <div class="gd-title">Sign-up & Login Help</div>
+            <div class="gd-sub">Student · Teacher · Admin</div>
+          </div>
+        </div>
+        <div><button id="hdClose" class="gd-close" aria-label="Close help">✕</button></div>
+      </div>
+
+      <div class="gd-body">
+        <div id="hdMessages" class="gd-messages" role="log" aria-live="polite"></div>
+
+        <div class="gd-chips" id="hdChips" aria-hidden="false">
+          <!-- clickable pre-written questions -->
+          <button class="gd-chip" data-q="How to sign up as student">How to sign up (Student)</button>
+          <button class="gd-chip" data-q="Student ID format">Student ID format</button>
+          <button class="gd-chip" data-q="How to sign up as teacher">How to sign up (Teacher)</button>
+          <button class="gd-chip" data-q="Teacher ID format">Teacher ID format</button>
+          <button class="gd-chip" data-q="Admin login demo creds">Admin login (demo)</button>
+          <button class="gd-chip" data-q="Login failed">Login failed</button>
+        </div>
+
+        <div class="gd-controls">
+          <input id="hdInput" class="gd-input" placeholder="Ask about sign up / login and press Enter…" aria-label="Help input" />
+          <button id="hdSend" class="gd-send" aria-label="Send">Ask</button>
+        </div>
+
+        <div style="font-size:12px;color:rgba(255,255,255,0.9);margin-top:6px">Automated answers · Local only</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  // UI tab helpers
+  function showTab(role, type) {
+    document.querySelectorAll('.form-section').forEach(e => e.style.display='none');
+    const el = document.getElementById(role+'-'+type);
+    if (el) el.style.display = 'block';
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    const tabEl = document.getElementById('tab-'+role);
+    if (tabEl) tabEl.classList.add('active');
+    const msg = document.getElementById('message'); if (msg) { msg.textContent = ''; msg.style.display = 'none'; }
+  }
+  function toSignUp(role) { showTab(role, 'signup'); }
+  function toLogin(role) { showTab(role, 'login'); }
+
+  (function(){
+    const STUDENT_KEY = 'demo_student_signup';
+    const TEACHER_KEY = 'demo_teacher_signup';
+    const SPINNER_DELAY = 1200; // ms
+
+    function save(key, obj) { try { localStorage.setItem(key, JSON.stringify(obj)); return true; } catch(e){ return false; } }
+    function load(key) { try { return JSON.parse(localStorage.getItem(key)); } catch(e){ return null; } }
+
+    // Single-purpose redirect helper for teachers
+    function redirectToTeacherPortal() {
+      try {
+        const teacherId = localStorage.getItem('studentId') || Date.now();
+        localStorage.setItem('token', 'demo-token-' + teacherId);
+      } catch(e){}
+      window.location.href = 'teacher.html';
+    }
+
+    function showSpinner(label) {
+      const s = document.getElementById('signup-spinner');
+      const lbl = document.getElementById('spinner-label');
+      if (!s) return;
+      if (lbl && label) lbl.textContent = label;
+      s.style.display = 'flex';
+      s.setAttribute('aria-hidden', 'false');
+    }
+    function hideSpinner() {
+      const s = document.getElementById('signup-spinner');
+      if (!s) return;
+      s.style.display = 'none';
+      s.setAttribute('aria-hidden', 'true');
+    }
+
+    // STUDENT SIGNUP
+    const sSignup = document.getElementById('student-signup-form');
+    if (sSignup) {
+      sSignup.addEventListener('submit', function(e){
+        e.preventDefault();
+        const fullName = (document.getElementById('su-fullName')?.value || '').trim();
+        const studentId = (document.getElementById('su-studentId')?.value || '').trim();
+        const email = (document.getElementById('su-email')?.value || '').trim();
+        const password = (document.getElementById('su-password')?.value || '');
+        if (!studentId || !password) { alert('Student ID and password are required.'); return; }
+        const ok = save(STUDENT_KEY, { fullName, studentId, email, password });
+        if (!ok) { alert('Could not save sign-up data.'); return; }
+        try { localStorage.setItem('fullName', fullName || studentId); } catch (e) {}
+        showSpinner('Signing up…');
+        setTimeout(() => { hideSpinner(); toLogin('student'); }, SPINNER_DELAY);
+      });
+    }
+
+    // STUDENT LOGIN -> student.html only
+    const sLogin = document.getElementById('student-login-form');
+    if (sLogin) {
+      sLogin.addEventListener('submit', function(e){
+        e.preventDefault();
+        const studentId = (document.getElementById('li-studentId')?.value || '').trim();
+        const password = (document.getElementById('li-password')?.value || '');
+        if (!studentId || !password) { alert('Enter Student ID and password.'); return; }
+        const stored = load(STUDENT_KEY);
+        if (!stored) { alert('No signup found. Please sign up first.'); return; }
+        if (stored.studentId === studentId && stored.password === password) {
+          try { localStorage.setItem('studentId', studentId); localStorage.setItem('fullName', stored.fullName || studentId); } catch (e) {}
+          showSpinner('Logging in…');
+          setTimeout(() => { hideSpinner(); window.location.href = 'student.html'; }, SPINNER_DELAY);
+        } else {
+          alert('Login failed. Student ID and password must exactly match what you used to sign up.');
+        }
+      });
+    }
+
+    // TEACHER SIGNUP
+    const tSignup = document.getElementById('teacher-signup-form');
+    if (tSignup) {
+      tSignup.addEventListener('submit', function(e){
+        e.preventDefault();
+        const fullName = (document.getElementById('tu-fullName')?.value || '').trim();
+        const teacherId = (document.getElementById('tu-teacherId')?.value || '').trim();
+        const subject = (document.getElementById('tu-subject')?.value || '').trim();
+        const email = (document.getElementById('tu-email')?.value || '').trim();
+        const password = (document.getElementById('tu-password')?.value || '');
+        if (!teacherId || !password) { alert('Teacher ID and password are required.'); return; }
+        const ok = save(TEACHER_KEY, { fullName, teacherId, subject, email, password });
+        if (!ok) { alert('Could not save sign-up data.'); return; }
+        try { localStorage.setItem('fullName', fullName || teacherId); localStorage.setItem('teacher_subject', subject || ''); } catch(e){}
+        showSpinner('Signing up…');
+        setTimeout(() => { hideSpinner(); toLogin('teacher'); }, SPINNER_DELAY);
+      });
+    }
+
+    // TEACHER LOGIN -> teacher.html only via redirect helper
+    const tLogin = document.getElementById('teacher-login-form');
+    if (tLogin) {
+      tLogin.addEventListener('submit', function(e){
+        e.preventDefault();
+        const teacherId = (document.getElementById('li-teacherId')?.value || '').trim();
+        const password = (document.getElementById('li-teacher-password')?.value || '').trim();
+        if (!teacherId || !password) { alert('Enter Teacher ID and password.'); return; }
+        const stored = load(TEACHER_KEY);
+        if (!stored) { alert('No signup found for teacher. Please sign up first.'); return; }
+        if (stored.teacherId === teacherId && stored.password === password) {
+          try { localStorage.setItem('studentId', teacherId); localStorage.setItem('fullName', stored.fullName || teacherId); localStorage.setItem('teacher_subject', stored.subject || ''); } catch(e){}
+          showSpinner('Logging in…');
+          setTimeout(() => { hideSpinner(); redirectToTeacherPortal(); }, SPINNER_DELAY);
+        } else {
+          alert('Login failed. Teacher ID and password must exactly match what you used to sign up.');
+        }
+      });
+    }
+
+    // ADMIN LOGIN
+    const adminForm = document.getElementById('admin-login-form');
+    if (adminForm) {
+      adminForm.addEventListener('submit', function(ev){
+        ev.preventDefault();
+        const username = (document.getElementById('admin-username')?.value || '').trim();
+        const password = (document.getElementById('admin-password')?.value || '').trim();
+        const FAKE_ADMIN_USER = 'admin@gist.local';
+        const FAKE_ADMIN_PASS = 'Admin123!';
+        if (username === FAKE_ADMIN_USER && password === FAKE_ADMIN_PASS) {
+          localStorage.setItem('grades_user_name', 'Admin (local)');
+          localStorage.setItem('grades_user_role', 'admin');
+          showSpinner('Logging in…');
+          setTimeout(() => { hideSpinner(); window.location.href = 'admin.html'; }, SPINNER_DELAY);
+        } else {
+          const errEl = document.getElementById('admin-error');
+          if (errEl) { errEl.textContent = 'Invalid admin username or password.'; errEl.style.color = '#ff4444'; } else alert('Invalid admin username or password.');
+        }
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', function(){ showTab('student','login'); });
+
+  })();
+  </script>
+
+  <script>
+  (function () {
+    // Help desk widget logic (combined & consolidated)
+    const widget = document.getElementById('helpDesk');
+    const collapsed = document.getElementById('hdCollapsed');
+    const expandedEl = document.getElementById('hdExpanded');
+    const messages = document.getElementById('hdMessages');
+    const input = document.getElementById('hdInput');
+    const send = document.getElementById('hdSend');
+    const closeBtn = document.getElementById('hdClose');
+    const chips = document.querySelectorAll('#hdChips .gd-chip');
+
+    const KB = [
+      {
+        id: 'student-signup',
+        patterns: [/how to sign up as student/i, /student sign up/i, /^how to sign up.*student/i],
+        answer: "Open the Student tab → Sign Up. Enter Full Name as 'Surname, Given Name Middle Name', your Student ID (format below), an email and a password. After sign up, use the Student → Log In form."
+      },
+      {
+        id: 'student-id',
+        patterns: [/student id format/i, /student id/i, /tvet-c0/i],
+        answer: "Student ID format: TVET-C0###-#### (example: TVET-C0123-4567). Use uppercase letters and hyphens exactly as shown."
+      },
+      {
+        id: 'teacher-signup',
+        patterns: [/how to sign up as teacher/i, /teacher sign up/i, /^how to sign up.*teacher/i],
+        answer: "Open the Teacher tab → Sign Up. Provide Full Name, Teacher ID (use format below), Subject (e.g. Mathematics), email and password. The subject appears in the teacher portal after login."
+      },
+      {
+        id: 'teacher-id',
+        patterns: [/teacher id format/i, /teacher id/i, /no:\d+/i],
+        answer: "Teacher ID format: No:<digits> — example: No:12345. Start the ID with 'No:' followed by digits (at least 4)."
+      },
+      {
+        id: 'admin-demo',
+        patterns: [/admin login demo creds/i, /admin login/i, /admin creds/i],
+        answer: "Local demo admin username: 'admin@gist.local' and password: 'Admin123!'. In production, use your assigned admin account or contact support."
+      },
+      {
+        id: 'login-failed',
+        patterns: [/login failed/i, /can't login/i, /cannot login/i],
+        answer: "Verify your exact ID/username and password. This demo stores credentials locally in the browser (localStorage). If you forgot your demo password, create a new demo account. In production, use Forgot Password or contact admin/support."
+      },
+    ];
+
+    const FALLBACK = "Try a chip like 'How to sign up (Student)' or 'Student ID format' — click any to see its answer.";
+    const CHAT_KEY = 'help_signup_login_chat_v1';
+
+    function saveChat() {
+      try {
+        const nodes = messages.querySelectorAll('.gd-msg');
+        const arr = Array.from(nodes).map(n => ({ who: n.classList.contains('gd-bot') ? 'bot' : 'user', text: n.textContent }));
+        sessionStorage.setItem(CHAT_KEY, JSON.stringify(arr));
+      } catch (e) { /* ignore */ }
+    }
+
+    function loadChat() {
+      try {
+        const raw = sessionStorage.getItem(CHAT_KEY);
+        if (!raw) return false;
+        const arr = JSON.parse(raw);
+        messages.innerHTML = '';
+        arr.forEach(m => appendMessage(m.text, m.who));
+        return true;
+      } catch (e) { return false; }
+    }
+
+    function appendMessage(text, who = 'bot') {
+      const div = document.createElement('div');
+      div.className = 'gd-msg ' + (who === 'bot' ? 'gd-bot' : 'gd-user');
+      div.textContent = text;
+      messages.appendChild(div);
+      messages.scrollTop = messages.scrollHeight;
+    }
+
+    function removeLastPair() {
+      try {
+        const nodes = Array.from(messages.querySelectorAll('.gd-msg'));
+        for (let i = nodes.length - 1; i >= 0; i--) {
+          const node = nodes[i];
+          if (node.classList.contains('gd-user')) {
+            const next = node.nextElementSibling;
+            node.remove();
+            if (next && next.classList.contains('gd-bot')) next.remove();
+            break;
+          }
+        }
+        saveChat();
+      } catch (e) { /* ignore */ }
+    }
+
+    function findAnswer(q) {
+      const s = (q || '').toLowerCase();
+      if (!s.trim()) return null;
+      for (const item of KB) {
+        for (const re of item.patterns) {
+          if (re.test(s)) return item.answer;
+        }
+      }
+      if (s.includes('student') && s.includes('sign')) return KB.find(k=>k.id==='student-signup').answer;
+      if (s.includes('teacher') && s.includes('sign')) return KB.find(k=>k.id==='teacher-signup').answer;
+      return null;
+    }
+
+    function answerQuestion(q) {
+      if (!q || !q.trim()) {
+        appendMessage("Please type your question (e.g. 'How to sign up as student').", 'bot');
+        saveChat();
+        return;
+      }
+
+      let userText = String(q).trim();
+      if (!/[?？]$/.test(userText)) userText = userText + '?';
+
+      appendMessage(userText, 'user');
+      saveChat();
+
+      const typing = document.createElement('div');
+      typing.className = 'gd-msg gd-bot';
+      typing.textContent = '…';
+      messages.appendChild(typing);
+      messages.scrollTop = messages.scrollHeight;
+
+      setTimeout(() => {
+        typing.remove();
+        const ans = findAnswer(q) || FALLBACK;
+        appendMessage(ans, 'bot');
+        saveChat();
+      }, 250 + Math.random() * 350);
+    }
+
+    // Expand / collapse behavior
+    let expanded = false;
+    function expand() {
+      if (expanded) return;
+      widget.classList.add('gd-expanded');
+      collapsed.setAttribute('aria-pressed', 'true');
+      collapsed.style.display = 'none';
+      expandedEl.style.display = 'flex';
+      if (!loadChat()) {
+        messages.innerHTML = '';
+        appendMessage("Hi — I'm the Help Desk. Ask about signing up or logging in.", 'bot');
+        saveChat();
+      }
+      expanded = true;
+      setTimeout(()=> input.focus(), 120);
+    }
+    function collapse() {
+      if (!expanded) return;
+      widget.classList.remove('gd-expanded');
+      collapsed.setAttribute('aria-pressed', 'false');
+      collapsed.style.display = 'flex';
+      expandedEl.style.display = 'none';
+      expanded = false;
+    }
+
+    // Event bindings
+    collapsed.addEventListener('click', (ev) => { ev.stopPropagation(); expand(); });
+    collapsed.addEventListener('touchstart', (ev) => { ev.stopPropagation(); expand(); }, {passive:true});
+    collapsed.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); expand(); } });
+
+    document.addEventListener('click', (ev) => { if (expanded && !widget.contains(ev.target)) collapse(); });
+    document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && expanded) collapse(); });
+    closeBtn?.addEventListener('click', (ev) => { ev.stopPropagation(); collapse(); });
+
+    send.addEventListener('click', () => {
+      const q = (input.value || '').trim();
+      input.value = '';
+      answerQuestion(q);
+      input.focus();
+    });
+    input.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter') {
+        ev.preventDefault();
+        const q = (input.value || '').trim();
+        input.value = '';
+        answerQuestion(q);
+        input.focus();
+      }
+    });
+
+    chips.forEach(ch => ch.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      const q = ch.getAttribute('data-q') || ch.textContent;
+      removeLastPair();
+      setTimeout(() => { answerQuestion(q); }, 90);
+    }));
+
+    // Initialize collapsed
+    collapse();
+  })();
+  </script>
+</body>
+</html>
